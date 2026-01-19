@@ -1,0 +1,268 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+
+
+
+
+model School {
+  id            String    @id @default(uuid())
+  name          String
+  code          String    @unique
+  address       String?
+  phone         String?
+  email         String?
+  logo          String?
+  website       String?
+  principal     String?
+  isActive      Boolean   @default(true)
+  tenantKey     String    @unique @default(uuid()) @map("tenant_key")
+  encryptionKey String?   @default(uuid()) @map("encryption_key")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  classes       Class[]
+  students      Student[]
+  users         User[]
+  terms SchoolTerm[]
+
+  @@map("schools")
+}
+
+model User {
+  id                     String    @id @default(uuid())
+  role                   Role?
+  email                  String    @unique
+  name                   String
+  resetToken             String?
+  resetTokenExpiry       DateTime?
+  isEmailVerified        Boolean   @default(false)
+  verificationCode       String?
+  verificationCodeExpiry DateTime?
+  password               String
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+  picture                String?
+  schoolId               String    @map("school_id")
+  school                 School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([schoolId, email])
+  @@map("users")
+}
+
+model SchoolTerm {
+  id        String   @id @default(uuid())
+  schoolId  String   @map("school_id")
+  name      String   // e.g., "First Term 2024", "Spring Semester"
+  startDate DateTime @map("start_date")
+  endDate   DateTime @map("end_date")
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  school           School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  schoolDays       SchoolDay[]
+  attendanceReports AttendanceReport[]
+
+  @@index([schoolId])
+  @@index([schoolId, isActive])
+  @@map("school_terms")
+}
+
+model SchoolDay {
+  id         String      @id @default(uuid())
+  termId     String      @map("term_id")
+  date       DateTime    @db.Date
+  dayType    DayType     @default(SCHOOL_DAY)
+  notes      String?
+  createdAt  DateTime    @default(now()) @map("created_at")
+  
+  term       SchoolTerm  @relation(fields: [termId], references: [id], onDelete: Cascade)
+  
+  @@unique([termId, date])
+  @@index([termId])
+  @@index([date])
+  @@map("school_days")
+}
+
+model AttendanceReport {
+  id              String     @id @default(uuid())
+  studentId       String     @map("student_id")
+  termId          String     @map("term_id")
+  totalSchoolDays Int        @map("total_school_days")
+  presentDays     Int        @map("present_days")
+  lateDays        Int        @map("late_days")
+  absentDays      Int        @map("absent_days")
+  attendanceRate  Float      @map("attendance_rate")
+  generatedAt     DateTime   @default(now()) @map("generated_at")
+  
+  student Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  term    SchoolTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+  
+  @@unique([studentId, termId])
+  @@index([studentId])
+  @@index([termId])
+  @@map("attendance_reports")
+}
+
+enum DayType {
+  SCHOOL_DAY
+  HOLIDAY
+  WEEKEND
+  EXAM_DAY
+  HALF_DAY
+}
+
+model Student {
+  id               String            @id @default(uuid())
+  name             String
+  age              Int
+  classId          String            @map("class_id")
+  parentId         String            @map("parent_id")
+  picture          String?
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  address          String
+  admissionDate    DateTime
+  b2FileId         String?
+  b2FileName       String?
+  email            String            @unique
+  phone            String            @unique
+  regNumber        String            @unique
+  schoolId         String            @map("school_id")
+  attendances      Attendance[]
+  attendanceReports AttendanceReport[]
+  qrCode           QRCode?
+  smsNotifications SMSNotification[]
+  class            Class             @relation(fields: [classId], references: [id])
+  parent           Parent            @relation(fields: [parentId], references: [id])
+  school           School            @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+  @@index([schoolId, classId])
+  @@index([schoolId, parentId])
+  @@index([schoolId, regNumber])
+  @@map("students")
+}
+
+model Class {
+  id          String       @id @default(uuid())
+  name        String
+  description String?
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  schoolId    String       @map("school_id")
+  attendances Attendance[]
+  school      School       @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  students    Student[]
+
+  @@index([schoolId])
+  @@index([schoolId, name])
+  @@map("classes")
+}
+
+model Parent {
+  id               String            @id @default(uuid())
+  name             String
+  phone            String            @unique
+  email            String            @unique
+  address          String
+  picture          String?
+  password         String?
+  resetToken       String?
+  resetTokenExpiry DateTime?
+  deviceToken      String?           @map("device_token")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  notifications    Notification[]
+  smsNotifications SMSNotification[]
+  students         Student[]
+  enableCheckInNotifications Boolean @default(true)
+  enableCheckOutNotifications Boolean @default(true)
+  enableLateArrivalAlerts Boolean @default(true)
+  enableAbsenceAlerts Boolean @default(true)
+
+  @@map("parents")
+}
+
+model Attendance {
+  id           String    @id @default(uuid())
+  studentId    String    @map("student_id")
+  classId      String    @map("class_id")
+  checkInTime  DateTime? @map("check_in_time")
+  checkOutTime DateTime? @map("check_out_time")
+  year         Int
+  duration     Int?
+  day          Int
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  status       String    @default("present")
+  class        Class     @relation(fields: [classId], references: [id])
+  student      Student   @relation(fields: [studentId], references: [id])
+
+  @@index([studentId])
+  @@index([classId])
+  @@index([studentId, year])
+  @@map("attendances")
+}
+
+model QRCode {
+  id         String   @id @default(uuid())
+  studentId  String   @unique
+  code       String   @unique
+  url        String
+  validUntil DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@map("qr_codes")
+}
+
+model SMSNotification {
+  id        String   @id @default(uuid())
+  studentId String   @map("student_id")
+  parentId  String   @map("parent_id")
+  status    String
+  message   String
+  sentAt    DateTime @default(now()) @map("sent_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  parent    Parent   @relation(fields: [parentId], references: [id])
+  student   Student  @relation(fields: [studentId], references: [id])
+
+  @@index([studentId])
+  @@index([parentId])
+  @@map("sms_notifications")
+}
+
+model Notification {
+  id       String    @id @default(uuid())
+  parentId String    @map("parent_id")
+  title    String
+  message  String
+  data     String?
+  read     Boolean   @default(false)
+  readAt   DateTime? @map("read_at")
+  sentAt   DateTime  @default(now()) @map("sent_at")
+  createdAt   DateTime? @default(now()) @map("created_at")
+  parent   Parent    @relation(fields: [parentId], references: [id])
+
+  @@index([parentId])
+  @@index([parentId, read])
+  @@map("notifications")
+}
+
+enum Role {
+  ADMIN
+  SECURITY
+  TEACHER
+  SUPER_ADMIN
+}
