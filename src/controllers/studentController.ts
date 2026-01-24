@@ -131,9 +131,9 @@ export async function createStudent(c: Context) {
 
 
 export async function updateStudent(c: Context) {
-  const id = parseInt(c.req.param("id"));
+  const id = c.req.param("id");
   const body = await c.req.json();
-  const student = await prisma.student.update({ where: { id: id.toString() }, data: body });
+  const student = await prisma.student.update({ where: { id }, data: body });
   return c.json(student);
 }
 
