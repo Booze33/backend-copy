@@ -60,6 +60,8 @@ export const createQRCodeForStudent = async (c: Context) => {
         bcid: 'azteccode',         // Barcode type: Aztec Code
         text: encryptedPayload,    // Text to encode
         scale: 12,                  // High scaling factor for clarity
+        height: 40,                // Add height constraint
+        width: 40, 
         includetext: false,        // No human-readable text
         backgroundcolor: 'FFFFFF', // Background must be uppercase hex (RRGGBB)
         barcolor: '000000'        // Color of the barcode

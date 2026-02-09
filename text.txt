@@ -1,0 +1,20 @@
+const aztecCodeBuffer = await new Promise<Buffer>((resolve, reject) => {
+  bwipjs.toBuffer({
+    bcid: 'azteccode',
+    text: dataToEncode,        // Use shorter data
+    scale: 3,                  // Lower scale - the image will be smaller but modules will be larger
+    height: 10,                // Add height constraint
+    width: 10,                 // Add width constraint
+    eclevel: 23,               // Error correction level (23% default)
+    format: 'compact',         // Use compact format for smaller codes
+    includetext: false,
+    backgroundcolor: 'FFFFFF',
+    barcolor: '000000'
+  }, (err, png) => {
+    if (err) {
+      reject(typeof err === 'string' ? new Error(err) : err);
+    } else {
+      resolve(png);
+    }
+  });
+});

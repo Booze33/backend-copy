@@ -217,11 +217,23 @@ export const checkIn = async (c: Context) => {
     }
 
     // Validate QR code and get student
-    const student = await validateQRCode(qrCode);
+    const validatedStudent = await validateQRCode(qrCode);
+
+    // Fetch student with class and parent info for the response
+    const student = await prisma.student.findUnique({
+      where: { id: validatedStudent.id },
+      select: {
+        id: true,
+        name: true,
+        picture: true,
+        class: { select: { id: true, name: true } },
+        parent: { select: { id: true, name: true } },
+      },
+    });
 
     // Process check-in
     const attendance = await AttendanceEventHandler.handleCheckIn(
-      student.id,
+      validatedStudent.id,
       new Date()
     );
 
@@ -232,11 +244,8 @@ export const checkIn = async (c: Context) => {
         studentId: attendance.studentId,
         checkInTime: attendance.checkInTime,
         status: attendance.status,
-        student: {
-          id: student.id,
-          name: student.name
-        }
-      }
+      },
+      student,
     }, 201);
 
   } catch (error) {
@@ -256,11 +265,23 @@ export const checkOut = async (c: Context) => {
     }
 
     // Validate QR code and get student
-    const student = await validateQRCode(qrCode);
+    const validatedStudent = await validateQRCode(qrCode);
+
+    // Fetch student with class and parent info for the response
+    const student = await prisma.student.findUnique({
+      where: { id: validatedStudent.id },
+      select: {
+        id: true,
+        name: true,
+        picture: true,
+        class: { select: { id: true, name: true } },
+        parent: { select: { id: true, name: true } },
+      },
+    });
 
     // Process check-out
     const attendance = await AttendanceEventHandler.handleCheckOut(
-      student.id,
+      validatedStudent.id,
       new Date()
     );
 
@@ -272,11 +293,8 @@ export const checkOut = async (c: Context) => {
         checkInTime: attendance.checkInTime,
         checkOutTime: attendance.checkOutTime,
         duration: attendance.duration,
-        student: {
-          id: student.id,
-          name: student.name
-        }
-      }
+      },
+      student,
     });
 
   } catch (error) {
